@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>芳名錄管理｜南安國小總務處</title>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#dff3f1;--ink:#1d4540;--soft:#4d6f6a;--line:#c5e0dc;--deep:#17695c;--bad:#b3322b;--warn:#8a5a00}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fbfefd;color:var(--ink);font:16px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+h1,h2{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400;margin:0}h1{font-size:1.5rem}h2{font-size:1.35rem;margin:28px 0 6px}
+header{background:var(--sky)}.bar{max-width:1240px;margin:auto;padding:16px 20px;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}.bar h1{margin-right:auto}
+main{max-width:1240px;margin:auto;padding:8px 20px 60px}a{color:var(--deep)}p{margin:0 0 12px;max-width:46em}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{border:1.5px solid #9fc7c1;border-radius:8px;padding:8px 10px;background:#fff;width:100%;min-width:0}
+button,.file{border:1.5px solid var(--deep);background:#fff;color:var(--deep);border-radius:9px;padding:8px 18px;cursor:pointer;font-weight:500;display:inline-block;white-space:nowrap}
+button:hover,.file:hover{background:var(--sky)}button.main{background:var(--deep);color:#fff}button.main:hover{background:#0f5045}button:disabled{opacity:.5;cursor:default}
+button.s{padding:4px 10px;font-size:.9rem}
+:focus-visible,.file:focus-within{outline:3px solid #e8871e;outline-offset:2px}
+.login{max-width:380px;margin:48px auto}.login label{display:block;margin:14px 0;font-weight:500}.login button{width:100%;margin-top:8px}
+.msg{padding:12px 16px;border-radius:10px;background:var(--sky);margin:16px 0;max-width:none}.msg.bad{background:#fde8e5;color:var(--bad)}
+.tabs{display:flex;gap:8px;margin:18px 0 0}.tabs [aria-selected=true]{background:var(--deep);color:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:1020px}
+th{text-align:left;font-size:.88rem;color:var(--soft);font-weight:500;padding:6px;border-bottom:2px solid var(--line);white-space:nowrap}td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+#prev td{padding:6px 4px}.note{font-size:.85rem;line-height:1.45}.note .e{color:var(--bad);font-weight:700}.note .w{color:var(--warn)}
+.gone td{color:#78908c}.gone .nm{text-decoration:line-through}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rc{font-size:.8rem}
+dialog{border:0;border-radius:14px;padding:24px;width:min(520px,92vw);color:inherit}dialog::backdrop{background:#1d454099}dialog label{display:block;margin:10px 0;font-weight:500}
+</style></head><body>
+<header><div class="bar"><h1>捐贈芳名錄管理</h1><span id="who"></span><a href="index.html">看公開頁面</a><button class="s" id="out" hidden>登出</button></div></header>
+<main><div id="msg" class="msg" role="status" hidden></div>
+<form class="login" id="login"><h2>總務處登入</h2>
+<label>帳號<input name="user" autocomplete="username" required></label><label>密碼<input name="pass" type="password" autocomplete="current-password" required></label>
+<label>操作人姓名<input name="operator" maxlength="20" placeholder="會記在操作紀錄裡" required></label><button class="main">登入</button></form>
+<div id="app" hidden><div class="tabs" role="tablist"><button role="tab" data-t="imp" aria-selected="true">匯入資料</button><button role="tab" data-t="man" aria-selected="false">現有名單</button></div>
+<section id="imp"><h2>匯入資料</h2><p>欄位順序：日期、捐贈單位、金額、用途、收據號碼。捐物品時，把品名填在金額欄，例如「印表機一臺」。</p>
+<div class="row"><label class="file">選擇 Excel 或 CSV 檔<input type="file" id="file" accept=".xlsx,.csv" style="position:absolute;opacity:0;width:1px;height:1px;padding:0"></label><button type="button" id="tpl">下載範本</button><button type="button" id="add">手動新增一筆</button></div>
+<label>或從 Excel、Word 複製表格，貼在這裡<textarea id="paste" rows="3"></textarea></label>
+<div id="pv" hidden><h2>匯入前確認</h2><p>個人姓名會自動遮蔽，完整姓名不會離開這台電腦。只有「完整顯示」的列會照原文公開。</p>
+<div class="scroll"><table id="prev"><thead><tr><th style="width:115px">日期</th><th style="width:170px">捐贈者</th><th style="width:150px">姓名顯示</th><th style="width:120px">金額或物品</th><th>用途</th><th style="width:220px">收據號碼</th><th style="width:170px">檢查結果</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="row"><button class="main" id="go"></button><button id="clr">清空</button></div></div></section>
+<section id="man" hidden><h2>現有名單</h2><div class="row"><input id="q" type="search" placeholder="搜尋捐贈者、用途或收據號碼" aria-label="搜尋名單" style="max-width:340px"><button id="csv">匯出 CSV</button></div>
+<div class="scroll"><table><thead><tr><th>日期</th><th>捐贈者</th><th class="num">捐贈內容</th><th>用途</th><th>收據號碼</th><th></th></tr></thead><tbody id="lst"></tbody></table></div></section></div>
+<dialog id="dlg"><form id="ed"><h2 style="margin-top:0">修改紀錄</h2><label>日期<input name="date" required></label><label>捐贈者（會照這裡的文字公開）<input name="name" required></label><label>金額或物品<input name="gift" required></label><label>用途<input name="purpose" required></label><label>收據號碼<input name="receipt"></label><p id="ederr" style="color:var(--bad)"></p><div class="row"><button class="main">儲存</button><button type="button" id="edx">取消</button></div></form></dialog></main>
+<script src="config.js"></script><script>
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),fmt=n=>n.toLocaleString('en-US');
+/* ---------- 資料整理 ---------- */
+const half=s=>String(s??'').replace(/[０-９．／－，]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0)).trim();
+function toDate(v){const s=half(v).replace(/^民國\s*/,'').replace(/\s+\d+:.*$/,'');let m=/^(\d{2,4})\s*[.\/\-年]\s*(\d{1,2})\s*[.\/\-月]\s*(\d{1,2})\s*日?$/.exec(s)||/^(\d{3}|\d{4})(\d\d)(\d\d)$/.exec(s),y,mo,d;
+ if(m){[y,mo,d]=m.slice(1).map(Number);if(y<1911)y+=1911}else if(/^\d{5}(\.\d+)?$/.test(s)){const t=new Date((Math.floor(+s)-25569)*864e5);y=t.getUTCFullYear();mo=t.getUTCMonth()+1;d=t.getUTCDate()}else return'';
+ const t=new Date(Date.UTC(y,mo-1,d));return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):''}
+const roc=d=>`${+d.slice(0,4)-1911}.${+d.slice(5,7)}.${+d.slice(8)}`;
+function toGift(v){const s=half(v),m=/^(?:NT\$?|新臺幣|新台幣|\$)?\s*(\d[\d,]*(?:\.\d+)?)\s*元?(?:整)?$/i.exec(s);return m?{amount:+m[1].replace(/,/g,''),item:''}:{amount:0,item:s}}
+const ORG=/公司|企業|商行|工廠|商號|[宮廟寺壇堂殿]$|分館|教會|協會|公會|農會|漁會|家長會|校友會|委員會|基金會|同濟會|獅子會|扶輪社|[社團會館院所局處校店廠行]$|銀行|中心|國小|國中|高中|大學|集團|工作室|事務所|診所|醫院|辦公處|班$/,ANON=/善心人士|無名氏|匿名|隱名/;
+const TITLE=/(先生|女士|小姐|老師|教師|校長|主任|會長|委員|議員|里長|理事長|董事長|醫師|家長|同學|伉儷|夫婦|賢伉儷|全家|闔家|君)+$/;
+const isOrg=n=>{n=norm(n);if(ANON.test(n))return true;if(TITLE.test(n)||/\s/.test(n)||!ORG.test(n))return false;/* 林志行、陳明堂這類短名稱寧可先遮蔽 */return[...n].length>4||/[宮廟寺壇]$|公司|國小|國中|大學|協會|農會|漁會|銀行/.test(n)};
+const norm=n=>String(n??'').trim().replace(/[*＊〇◯]/g,'○').replace(/([\u4e00-\u9fff○])\s*[O0Ｏ０oX]+\s*(?=[\u4e00-\u9fff○])/g,'$1○');
+function mask(n){return norm(n).split(/([、，,\/&＆]|\s和\s|\s與\s)/).map((p,i)=>{if(i%2)return p;p=p.trim();const t=(TITLE.exec(p)||[''])[0],b=p.slice(0,p.length-t.length),c=[...b];if(b.includes('○')||c.length<2)return b+t;return(c.length===2?c[0]+'○':c[0]+'○'.repeat(Math.min(c.length-2,4))+c.at(-1))+t}).join('')}
+function table(t){const sep=t.split('\n')[0].includes('\t')||t.includes('\t')?'\t':',',R=[[]];let c='',Q=false;
+ for(let i=0;i<t.length;i++){const x=t[i];if(Q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else Q=false}else c+=x}else if(x==='"'&&!c)Q=true;else if(x===sep){R.at(-1).push(c);c=''}else if(x==='\n'){R.at(-1).push(c);c='';R.push([])}else if(x!=='\r')c+=x}R.at(-1).push(c);return R}
+function toRows(T){T=T.map(r=>r.map(c=>String(c??'').replace(/\s+/g,' ').trim()));
+ const h=T.findIndex(r=>r.some(c=>/日期/.test(c))&&r.some(c=>/捐贈|捐款|姓名|單位/.test(c)));let m={date:0,name:1,gift:2,purpose:3,receipt:4,item:-1};
+ if(h>=0){const H=T[h],f=x=>H.findIndex(c=>x.test(c));m={date:f(/日期/),name:f(/捐贈者|捐款人|捐贈人|捐贈單位|捐款單位|姓名|單位|芳名/),gift:f(/金額|捐贈內容/),item:f(/物品|品名|品項/),purpose:f(/用途|摘要|說明/),receipt:f(/收據/)};T=T.slice(h+1)}
+ const g=(r,k)=>m[k]>=0?r[m[k]]||'':'';
+ return T.filter(r=>r.some(Boolean)&&!/^(總|合|小)\s*(金額|計|額)/.test(r.find(Boolean))&&(g(r,'date')||g(r,'name'))).map(r=>mk(g(r,'date'),g(r,'name'),g(r,'gift')||g(r,'item'),g(r,'purpose'),g(r,'receipt')))}
+function mk(date,raw,gift,purpose,receipt){const d=toDate(date);return{date:d?roc(d):date,raw,mode:isOrg(raw)?'org':'mask',gift,purpose,receipt:half(receipt).replace(/\s/g,'')}}
+async function xlsx(buf){const v=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder;let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('這不是 .xlsx 檔。如果是舊版 .xls，請先在 Excel 另存成 .xlsx。');
+ const F={};let p=v.getUint32(e+16,true);for(let n=v.getUint16(e+10,true);n--;){const nl=v.getUint16(p+28,true),o=v.getUint32(p+42,true),s=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true);F[dec.decode(u.subarray(p+46,p+46+nl))]=[v.getUint16(p+10,true),u.subarray(s,s+v.getUint32(p+20,true))];p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}
+ const xml=async f=>{if(!F[f])return null;const[m,b]=F[f];const t=m?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():dec.decode(b);return new DOMParser().parseFromString(t,'text/xml')};
+ const el=(x,t)=>x?[...x.getElementsByTagNameNS('*',t)]:[],tx=n=>el(n,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('');
+ const S=el(await xml('xl/sharedStrings.xml'),'si').map(tx),rel={};el(await xml('xl/_rels/workbook.xml.rels'),'Relationship').forEach(r=>rel[r.getAttribute('Id')]=r.getAttribute('Target').replace(/^\/?(xl\/)?/,'xl/'));
+ let first=null;for(const s of el(await xml('xl/workbook.xml'),'sheet')){const id=[...s.attributes].find(a=>a.localName==='id'&&a.name!=='id')?.value,T=[];
+  for(const r of el(await xml(rel[id]),'row')){const R=[];for(const c of el(r,'c')){const k=[...(c.getAttribute('r')||'').replace(/\d/g,'')].reduce((a,x)=>a*26+x.charCodeAt(0)-64,0)-1,t=c.getAttribute('t'),w=el(c,'v')[0]?.textContent??'';R[k<0?R.length:k]=t==='s'?S[+w]:t==='inlineStr'?tx(c):w}T.push(Array.from(R,x=>x??''))}
+  first??=T;if(T.some(r=>r.some(c=>/日期/.test(c))))return T}return first||[]}
+/* ---------- 連線 ---------- */
+let tok=null,rows=[],P=[];try{tok=JSON.parse(sessionStorage.getItem('donorAdmin'))}catch{}
+const keep=v=>{tok=v;try{v?sessionStorage.setItem('donorAdmin',JSON.stringify(v)):sessionStorage.removeItem('donorAdmin')}catch{}};
+function say(t,bad){$('msg').hidden=!t;$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');if(t)$('msg').scrollIntoView({block:'nearest'})}
+async function api(action,d={}){let j;try{j=await(await fetch(window.API_URL,{method:'POST',body:JSON.stringify({action,token:tok?.token,...d})})).json()}catch{throw Error('連不上後台，請檢查網路後再試一次。')}
+ if(j.expired){keep(null);show()}if(!j.ok)throw Error(j.error);return j}
+function show(){$('login').hidden=!!tok;$('app').hidden=!tok;$('out').hidden=!tok;$('who').textContent=tok?'操作人：'+tok.operator:''}
+async function load(){rows=(await api('list')).rows.sort((a,b)=>b.date.localeCompare(a.date));list();if(P.length)pv()}
+async function busy(b,f){b.disabled=true;try{await f()}catch(e){say(e.message,1)}finally{b.disabled=false}}
+$('login').onsubmit=e=>{e.preventDefault();const f=e.target;busy(f.querySelector('button'),async()=>{const j=await api('login',{user:f.user.value,pass:f.pass.value,operator:f.operator.value});keep({token:j.token,operator:j.operator});f.pass.value='';say('');show();await load()})};
+$('out').onclick=()=>{api('logout').catch(()=>{});keep(null);P=[];pv();show()};
+document.querySelector('.tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;for(const b of e.currentTarget.children)b.setAttribute('aria-selected',b.dataset.t===t);$('imp').hidden=t!=='imp';$('man').hidden=t!=='man'};
+/* ---------- 匯入 ---------- */
+const shown=r=>r.mode==='mask'?mask(r.raw):norm(r.raw);
+const key=r=>r.receipt?'R'+r.receipt.toUpperCase():['N',r.date,r.name,r.amount,r.item,r.purpose].join('|');
+const out=r=>({date:toDate(r.date),name:shown(r),...toGift(r.gift),purpose:r.purpose.trim(),receipt:r.receipt.trim()});
+function check(r,i){const o=out(r),e=[],w=[];if(!o.date)e.push('日期看不懂');if(!o.name)e.push('缺捐贈者');if(!o.amount&&!o.item)e.push('缺金額或物品');if(!o.purpose)e.push('缺用途');
+ if(e.length)return{e,w};
+ if(rows.some(x=>key(x)===key(o)))return{e,w:['已有這筆，會略過'],dup:1};if(P.slice(0,i).some(x=>key(out(x))===key(o)))return{e,w:['與上面重複，會略過'],dup:1};
+ if(!o.receipt)w.push('沒有收據號碼');else if(/^B\d+$/i.test(o.receipt)){if(o.receipt.length!==22)w.push(`收據號碼 ${o.receipt.length-1} 位數，一般是 21 位`);if(o.receipt.slice(1,4)!==String(+o.date.slice(0,4)-1911))w.push('收據年度與日期不同')}
+ if(o.item)w.push('以物品顯示');if(o.date>new Date(Date.now()+288e5).toISOString().slice(0,10))w.push('日期在未來');if(/[A-Z][12]\d{8}|09\d{2}-?\d{3}-?\d{3}/.test(o.name+o.purpose+o.item))w.push('可能含身分證或電話');return{e,w}}
+function pv(){$('pv').hidden=!P.length;const C=P.map(check);
+ $('prev').tBodies[0].innerHTML=P.map((r,i)=>`<tr data-i="${i}"><td><input data-f="date" value="${esc(r.date)}" aria-label="日期"></td><td><input data-f="raw" value="${esc(shown(r))}" aria-label="捐贈者"></td><td><select data-f="mode" aria-label="姓名顯示方式"><option value="mask">遮蔽（個人）</option><option value="org"${r.mode==='org'?' selected':''}>完整（團體）</option><option value="ok"${r.mode==='ok'?' selected':''}>完整（本人同意）</option></select></td><td><input data-f="gift" value="${esc(r.gift)}" aria-label="金額或物品"></td><td><input data-f="purpose" value="${esc(r.purpose)}" aria-label="用途"></td><td><input class="rc" data-f="receipt" value="${esc(r.receipt)}" aria-label="收據號碼"></td><td class="note">${C[i].e.map(x=>`<div class="e">${x}</div>`).join('')}${C[i].w.map(x=>`<div class="w">${x}</div>`).join('')}${C[i].e.length+C[i].w.length?'':'可以匯入'}</td><td><button class="s" data-x>移除</button></td></tr>`).join('');
+ const n=C.filter(c=>!c.e.length&&!c.dup).length,bad=C.some(c=>c.e.length);$('go').textContent=bad?'請先修正標示的欄位':n?`匯入 ${n} 筆`:'沒有新資料可匯入';$('go').disabled=bad||!n}
+$('prev').onchange=e=>{const r=P[e.target.closest('tr').dataset.i],f=e.target.dataset.f;if(f)r[f]=e.target.value;setTimeout(pv)};
+$('prev').onclick=e=>{if(e.target.dataset.x!==undefined){P.splice(e.target.closest('tr').dataset.i,1);pv()}};
+function take(T){const n=toRows(T);if(!n.length)return say('沒有讀到捐贈資料，請確認表格有日期、捐贈單位、金額、用途、收據號碼。',1);if(P.length+n.length>500)return say('一次最多匯入 500 筆，請分批處理。',1);P.push(...n);say(`讀到 ${n.length} 筆，請確認後再匯入。`);pv()}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await f.arrayBuffer();if(/\.csv$/i.test(f.name)){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('big5').decode(b)}take(table(t))}else take(await xlsx(b))}catch(x){say(x.message||'檔案讀取失敗。',1)}e.target.value=''};
+$('paste').onpaste=e=>{e.preventDefault();take(table(e.clipboardData.getData('text/plain').trim()))};
+$('add').onclick=()=>{P.push(mk('','','','',''));pv();$('prev').tBodies[0].lastElementChild.querySelector('input').focus()};
+$('clr').onclick=()=>{P=[];pv();say('')};
+$('go').onclick=()=>busy($('go'),async()=>{const j=await api('import',{rows:P.map(out)});P=[];pv();await load();say(`已匯入 ${j.added} 筆，公開頁面重新整理後就會看到。`+(j.skipped.length?`略過重複的 ${j.skipped.length} 筆。`:''))}).then(pv);
+/* ---------- 名單 ---------- */
+const giftOf=r=>r.amount?String(r.amount):r.item;
+function list(){const k=$('q').value.trim().toLowerCase();$('lst').innerHTML=rows.filter(r=>!k||(r.name+r.purpose+r.item+r.receipt).toLowerCase().includes(k)).map(r=>`<tr data-id="${esc(r.id)}" class="${r.status==='已刪除'?'gone':''}"><td style="white-space:nowrap">${roc(r.date)}</td><td class="nm">${esc(r.name)}</td><td class="num">${esc(r.amount?fmt(r.amount)+' 元':r.item)}</td><td>${esc(r.purpose)}</td><td class="rc">${esc(r.receipt)}</td><td style="white-space:nowrap">${r.status==='已刪除'?'<button class="s" data-a="restore">還原</button>':'<button class="s" data-a="edit">修改</button> <button class="s" data-a="remove">刪除</button>'}</td></tr>`).join('')||'<tr><td colspan="6">沒有符合的紀錄。</td></tr>'}
+$('q').oninput=list;let cur;
+$('lst').onclick=e=>{const a=e.target.dataset.a;if(!a)return;cur=rows.find(r=>r.id===e.target.closest('tr').dataset.id);
+ if(a==='edit'){const f=$('ed');f.date.value=roc(cur.date);f.elements.name.value=cur.name;f.gift.value=giftOf(cur);f.purpose.value=cur.purpose;f.receipt.value=cur.receipt;$('ederr').textContent='';return $('dlg').showModal()}
+ if(a==='remove'&&!confirm(`要從公開名單刪除「${cur.name}」${roc(cur.date)} 的紀錄嗎？之後可以還原。`))return;
+ busy(e.target,async()=>{await api(a,{id:cur.id});await load();say(a==='remove'?'已刪除，可在現有名單還原。':'已還原。')})};
+$('edx').onclick=()=>$('dlg').close();
+$('ed').onsubmit=async e=>{e.preventDefault();const f=e.target,d=toDate(f.date.value),b=f.querySelector('.main');if(!d)return $('ederr').textContent='日期看不懂，請填成 114.1.13。';b.disabled=true;try{await api('update',{id:cur.id,row:{date:d,name:f.elements.name.value.trim(),...toGift(f.gift.value),purpose:f.purpose.value,receipt:f.receipt.value.trim()}});$('dlg').close();await load();say('已儲存修改。')}catch(x){$('ederr').textContent=x.message}finally{b.disabled=false}};
+const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+function save(n,R){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+R.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.download=n;a.click()}
+const HD=['日期','捐贈單位','金額或物品','用途','收據號碼'];HD[2]='金額';
+$('csv').onclick=()=>save('捐贈芳名錄.csv',[HD,...rows.filter(r=>r.status!=='已刪除').map(r=>[roc(r.date),r.name,giftOf(r),r.purpose,r.receipt])]);
+$('tpl').onclick=()=>save('芳名錄匯入範本.csv',[HD]);
+show();if(!window.API_URL){say('還沒連接後台。請依「安裝說明」完成設定，並把網址填進 config.js。',1);$('login').querySelector('button').disabled=true}else if(tok)load().catch(e=>say(e.message,1));
+</script></body></html>
